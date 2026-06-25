@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pokémon Bouncing Background</title>
+    <style>
+        /* Reset e Stili Base */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden; /* Nasconde le barre di scorrimento */
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(circle, #2a2a2a 0%, #111111 100%);
+        }
+
+        /* Contenitore Principale e Logo */
+        .container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10; /* Tiene il logo sopra i Pokémon */
+            text-align: center;
+            pointer-events: none; /* Rende il logo "passante" al click se necessario */
+        }
+
+        .pokemon-logo {
+            width: 80vw;
+            max-width: 600px;
+            filter: drop-shadow(0px 10px 20px rgba(0, 0, 0, 0.7));
+            animation: pulse 3s ease-in-out infinite;
+        }
+
+        /* Animazione di pulsazione per il logo */
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Stile comune per i Pokémon che rimbalzano */
+        .bouncing-pokemon {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            object-fit: contain;
+            z-index: 1;
+            user-select: none;
+            -webkit-user-drag: none;
+            filter: drop-shadow(3px 5px 5px rgba(0,0,0,0.5));
+        }
+
+        /* Responsive per schermi piccoli */
+        @media (max-width: 600px) {
+            .bouncing-pokemon {
+                width: 80px;
+                height: 80px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <img class="pokemon-logo" src="https://upload.wikimedia.org/wikipedia/commons/9/98/International_Pok%C3%A9mon_logo.svg" alt="Pokémon Logo">
+    </div>
+
+    <script>
+        // Array con i link delle PNG dei Pokémon (utilizza gli sprite ufficiali)
+        const pokemonImages = [
+            'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png', // Pikachu
+            'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/4.png',  // Charmander
+            'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/7.png',  // Squirtle
+            'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png',  // Bulbasaur
+            'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/133.png',// Eevee
+            'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/150.png',// Mewtwo
+            'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/39.png', // Jigglypuff
+            'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/94.png'  // Gengar
+        ];
+
+        const spawnedPokemon = [];
+
+        // Funzione per generare un numero casuale in un range
+        function randomRange(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        // Funzione per creare e inizializzare un Pokémon sullo schermo
+        function createPokemon(url) {
+            const img = document.createElement('img');
+            img.src = url;
+            img.classList.add('bouncing-pokemon');
+            document.body.appendChild(img);
+
+            // Dimensioni dell'elemento (vengono calcolate dopo il caricamento, usiamo un fallback iniziale)
+            const size = window.innerWidth > 600 ? 120 : 80;
+
+            // Posizione iniziale casuale all'interno della finestra
+            let x = randomRange(0, window.innerWidth - size);
+            let y = randomRange(0, window.innerHeight - size);
+
+            // Velocità e direzione casuale (dx e dy)
+            let dx = randomRange(1.5, 3.5) * (Math.random() < 0.5 ? 1 : -1);
+            let dy = randomRange(1.5, 3.5) * (Math.random() < 0.5 ? 1 : -1);
+
+            // Applica posizione iniziale
+            img.style.left = x + 'px';
+            img.style.top = y + 'px';
+
+            // Salviamo i dati dell'oggetto per l'animazione
+            spawnedPokemon.push({
+                element: img,
+                x: x,
+                y: y,
+                dx: dx,
+                dy: dy,
+                size: size
+            });
+        }
+
+        // Inizializza tutti i Pokémon dell'array
+        pokemonImages.forEach(url => createPokemon(url));
+
+        // Loop di animazione principale (60fps circa)
+        function updateAnimation() {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+
+            spawnedPokemon.forEach(p => {
+                // Aggiorna la posizione in base alla velocità
+                p.x += p.dx;
+                p.y += p.dy;
+
+                // Controllo collisione bordo destro / sinistro
+                if (p.x + p.size >= width) {
+                    p.x = width - p.size;
+                    p.dx *= -1;
+                } else if (p.x <= 0) {
+                    p.x = 0;
+                    p.dx *= -1;
+                }
+
+                // Controllo collisione bordo inferiore / superiore
+                if (p.y + p.size >= height) {
+                    p.y = height - p.size;
+                    p.dy *= -1;
+                } else if (p.y <= 0) {
+                    p.y = 0;
+                    p.dy *= -1;
+                }
+
+                // Applica lo spostamento nel DOM
+                p.element.style.left = p.x + 'px';
+                p.element.style.top = p.y + 'px';
+            });
+
+            requestAnimationFrame(updateAnimation);
+        }
+
+        // Gestione del ridimensionamento della finestra per evitare che i Pokémon "scappino"
+        window.addEventListener('resize', () => {
+            spawnedPokemon.forEach(p => {
+                p.size = window.innerWidth > 600 ? 120 : 80;
+                if (p.x + p.size > window.innerWidth) p.x = window.innerWidth - p.size;
+                if (p.y + p.size > window.innerHeight) p.y = window.innerHeight - p.size;
+            });
+        });
+
+        // Avvia l'animazione
+        requestAnimationFrame(updateAnimation);
+    </script>
+</body>
+</html>
